@@ -1,0 +1,35 @@
+name: NOVA APK Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract source
+        run: unzip -o NOVA_v1.8.0_rebuild_kit.zip
+
+      - name: Build APK
+        run: |
+          cd nova
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 3650 -subj "/CN=NOVA/"
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out key.pk8 -nocrypt
+          export SIGN_KEY="$PWD/key.pk8"
+          export SIGN_CERT="$PWD/cert.pem"
+          python3 rebuild_apk.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-APK
+          path: nova/NOVA_Assistant_v1.8.0.apk
